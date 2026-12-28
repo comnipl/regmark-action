@@ -1,0 +1,20 @@
+name: Start a regmark capture
+description: Announce a capture and send commit history.
+inputs:
+  timeout-minutes:
+    description: How long regmark waits for the upload.
+    default: '30'
+  recovery:
+    description: Recovery request ID.
+outputs:
+  result:
+    description: Whether start succeeded, including failures reported as warnings.
+  build-id:
+    description: Capture ID.
+  duration-ms:
+    description: Time taken in milliseconds.
+runs:
+  using: node24
+  main: start.mjs
+  post: post.mjs
+  post-if: always()

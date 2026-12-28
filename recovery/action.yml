@@ -1,0 +1,12 @@
+name: Look up a regmark recovery
+description: Get the requested commit before checkout.
+inputs:
+  recovery:
+    description: One-time recovery request ID from regmark.
+    required: true
+outputs:
+  sha:
+    description: Full commit SHA to check out.
+runs:
+  using: node24
+  main: recovery.mjs

@@ -1,0 +1,18 @@
+name: Upload a regmark capture
+description: Send PNG images and complete a capture.
+inputs:
+  path:
+    description: Directory containing PNG images.
+    required: true
+  recovery:
+    description: Recovery request ID.
+outputs:
+  result:
+    description: Whether the upload succeeded.
+  build-id:
+    description: Capture ID.
+  duration-ms:
+    description: Time taken in milliseconds.
+runs:
+  using: node24
+  main: upload.mjs
