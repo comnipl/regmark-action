@@ -45,7 +45,7 @@ jobs:
           [[ "$COMMIT" == "$GITHUB_SHA" ]] || fail 'The workflow commit differs from the approved commit.'
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'Enter a version in the form major.minor.patch.'
           repo="repos/$GITHUB_REPOSITORY"
-          gh api "$repo/contents/cli/regmark.tgz?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > regmark.tgz
+          gh api "$repo/contents/cli/regmark.tgz?ref=$GITHUB_SHA" --jq .content | base64 -d > regmark.tgz
           digest=$(sha512sum regmark.tgz | cut -d ' ' -f 1)
           [[ "$digest" == "$SHA512" ]] || fail 'The tarball differs from the approved SHA-512.'
           tar -xOzf regmark.tgz package/package.json | jq -e --arg version "$VERSION" '
