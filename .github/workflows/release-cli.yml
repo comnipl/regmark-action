@@ -1,0 +1,60 @@
+name: Publish regmark CLI
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version to publish
+        type: string
+        required: true
+      commit:
+        description: Approved full commit SHA of the public release
+        type: string
+        required: true
+      sha512:
+        description: Approved tarball SHA-512 (128 lowercase hex digits)
+        type: string
+        required: true
+
+permissions: {}
+concurrency: npm-release
+
+jobs:
+  publish:
+    if: github.repository == 'comnipl/regmark-action' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Verify and publish the approved tarball
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit }}
+          SHA512: ${{ inputs.sha512 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          fail() { echo "$1" >&2; exit 1; }
+          [[ "$COMMIT" == "$GITHUB_SHA" ]] || fail 'The workflow commit differs from the approved commit.'
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'Enter a version in the form major.minor.patch.'
+          repo="repos/$GITHUB_REPOSITORY"
+          gh api "$repo/contents/cli/regmark.tgz?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > regmark.tgz
+          digest=$(sha512sum regmark.tgz | cut -d ' ' -f 1)
+          [[ "$digest" == "$SHA512" ]] || fail 'The tarball differs from the approved SHA-512.'
+          tar -xOzf regmark.tgz package/package.json | jq -e --arg version "$VERSION" '
+            .name == "@comnipl/regmark" and .version == $version and
+            .repository.url == "git+https://github.com/comnipl/regmark-action.git"' >/dev/null ||
+            fail 'Check the package name, version and repository in the tarball.'
+          registry=https://registry.npmjs.org
+          npm view @comnipl/regmark versions --registry="$registry" --json |
+            jq -e --arg version "$VERSION" 'type == "array" and length > 0 and index($version) == null' >/dev/null ||
+            fail 'The version is already published or the registry could not confirm availability.'
+          [[ "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || fail 'Check the current main commit.'
+          npm publish ./regmark.tgz --registry="$registry" --access public --ignore-scripts --provenance
