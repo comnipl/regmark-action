@@ -1,6 +1,7 @@
 # regmark actions
 
-Install regmark for your repository and run these steps on branch pushes.
+The repository owner needs an invitation to use regmark. Install the
+`regmark-dev` GitHub App, select your repository and run these steps on branch pushes.
 Replace both `<sha>` placeholders with the same full commit SHA from this
 repository. The runner supplies Node.js. Replace the capture command and
 directory with your project's own.
@@ -33,7 +34,7 @@ Before making `regmark` a required check on the default branch, follow these ste
    merging or rebasing onto the captured commit.
 3. Get a successful `regmark` check on a pull request. The default branch
    itself doesn't get a check. Within seven days, select `regmark` from the
-   regmark GitHub App as a required check in your branch protection settings.
+   `regmark-dev` GitHub App as a required check in your branch protection settings.
 
 Start announces the capture. Its post step reports an interrupted upload.
 Both actions expose `result`, `build-id` and `duration-ms`.
